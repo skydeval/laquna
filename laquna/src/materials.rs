@@ -75,20 +75,17 @@ mod tests {
     /// independent from-scratch reference implementation of the standard derivation,
     /// so the test cross-checks this code against an outside source of truth rather
     /// than against itself.
-    const TEST_SEED: &[u8] =
-        b"did:plc:7iza6de2dwap2sbkpav7c6c6||3laqlxv2k7s2y||laquna/v0.2";
+    const TEST_SEED: &[u8] = b"did:plc:7iza6de2dwap2sbkpav7c6c6||3laqlxv2k7s2y||laquna/v0.2";
     const TEST_SLUG: [u8; 32] = [
         0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e,
         0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d,
         0x1e, 0x1f,
     ];
 
-    const EXPECT_ANCHOR: &str =
-        "36167982bc04db965b2ac80a4ec72285bc2ad7f8e44f1ce284969e9acd01f7a0";
+    const EXPECT_ANCHOR: &str = "36167982bc04db965b2ac80a4ec72285bc2ad7f8e44f1ce284969e9acd01f7a0";
     const EXPECT_EXTENDABLE: &str =
         "6934cb5853df7f420dfaed553181fbd4502ece994f30624faa222f3a24ca4506";
-    const EXPECT_NETWORK: &str =
-        "792c9e70e9a74e63513645efac7992accd298be9a35fc9d1ea519e5ce1d5f5bb";
+    const EXPECT_NETWORK: &str = "792c9e70e9a74e63513645efac7992accd298be9a35fc9d1ea519e5ce1d5f5bb";
 
     fn expect(hex_str: &str) -> [u8; 32] {
         let mut out = [0u8; 32];

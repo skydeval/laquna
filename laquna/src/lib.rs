@@ -153,8 +153,8 @@ fn compress(plaintext: &[u8]) -> Vec<u8> {
 /// [`DecodeError::DecompressionFailed`].
 #[cfg(feature = "alloc")]
 fn decompress(payload_input: &[u8]) -> Result<Vec<u8>, DecodeError> {
-    use ruzstd::io::Read;
     use ruzstd::StreamingDecoder;
+    use ruzstd::io::Read;
 
     let mut decoder =
         StreamingDecoder::new(payload_input).map_err(|_| DecodeError::DecompressionFailed)?;

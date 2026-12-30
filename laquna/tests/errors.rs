@@ -3,7 +3,7 @@
 mod common;
 
 use common::{SEED, SLUG};
-use laquna::{decode, encode, DecodeError};
+use laquna::{DecodeError, decode, encode};
 
 const PLAINTEXT: &[u8] = b"some private post content of a reasonable, compressible length";
 
@@ -60,7 +60,10 @@ fn corrupted_slug_fails_decompression() {
     let mut artifact = encode(PLAINTEXT, SEED, &SLUG);
     let last = artifact.len() - 1;
     artifact[last] ^= 0xff;
-    assert_eq!(decode(&artifact, SEED), Err(DecodeError::DecompressionFailed));
+    assert_eq!(
+        decode(&artifact, SEED),
+        Err(DecodeError::DecompressionFailed)
+    );
 }
 
 /// Flipping a single bit in the payload is caught by frame validation or, failing that,
@@ -71,7 +74,10 @@ fn single_bit_flip_payload_fails() {
     // Pick an index inside the payload region [1 .. len - 32].
     let idx = 1 + (artifact.len() - 33) / 2;
     artifact[idx] ^= 0x01;
-    assert_eq!(decode(&artifact, SEED), Err(DecodeError::DecompressionFailed));
+    assert_eq!(
+        decode(&artifact, SEED),
+        Err(DecodeError::DecompressionFailed)
+    );
 }
 
 /// An empty seed is a caller-precondition violation and panics on encode.

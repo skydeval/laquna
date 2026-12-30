@@ -19,8 +19,8 @@
 //! `(seed, slug)` pairs with distinct diffuse offsets. They are read through the
 //! feature-gated `_internals` surface and are debugging aids, not conformance targets.
 
-use laquna::{decode, encode, DecodeError, _internals};
-use serde_json::{json, Value};
+use laquna::{_internals, DecodeError, decode, encode};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 /// Reference seed (the consuming system derives it from per-record identifiers).
@@ -86,10 +86,16 @@ fn make_a(
     let artifact = encode(&plaintext, seed, &slug);
     // Determinism self-check: identical inputs must reproduce identical bytes.
     let again = encode(&plaintext, seed, &slug);
-    assert_eq!(artifact, again, "encode is not deterministic for vector '{name}'");
+    assert_eq!(
+        artifact, again,
+        "encode is not deterministic for vector '{name}'"
+    );
     // Sanity: the reference artifact must decode back under its own seed.
     let recovered = decode(&artifact, seed).expect("reference artifact must round-trip");
-    assert_eq!(recovered, plaintext, "round-trip mismatch for vector '{name}'");
+    assert_eq!(
+        recovered, plaintext,
+        "round-trip mismatch for vector '{name}'"
+    );
     SchemaA {
         name,
         description: description.to_string(),
@@ -243,22 +249,88 @@ impl SchemaC {
 fn main() {
     // ---- Schema A: encode / round-trip vectors ----
     let schema_a = vec![
-        make_a("empty", "Empty plaintext (0 bytes).", Vec::new(), SEED, SLUG),
-        make_a("single_byte", "Single-byte plaintext (0x2a).", vec![0x2a], SEED, SLUG),
-        make_a("hello_world", "Short ASCII plaintext \"hello world\".", b"hello world".to_vec(), SEED, SLUG),
-        make_a("all_zero_64", "64 bytes, all 0x00.", vec![0x00u8; 64], SEED, SLUG),
-        make_a("all_ff_64", "64 bytes, all 0xFF.", vec![0xffu8; 64], SEED, SLUG),
-        make_a("typical_post_600", "~600-byte typical post (UTF-8).", typical_post_600(), SEED, SLUG),
-        make_a("stress_64k", "64 KiB stress plaintext: byte i = i mod 251.", stress_64k(), SEED, SLUG),
-        make_a("slug_inline", "Plaintext embeds the 32-byte slug inline (must not be stripped/escaped).", slug_inline_plaintext(), SEED, SLUG),
-        make_a("hello_world_slug2", "Same plaintext+seed as `hello_world` but a distinct slug; artifact MUST differ.", b"hello world".to_vec(), SEED, SLUG2),
-        make_a("hello_world_seed2", "Same plaintext+slug as `hello_world` but a distinct seed; artifact MUST differ.", b"hello world".to_vec(), SEED2, SLUG),
+        make_a(
+            "empty",
+            "Empty plaintext (0 bytes).",
+            Vec::new(),
+            SEED,
+            SLUG,
+        ),
+        make_a(
+            "single_byte",
+            "Single-byte plaintext (0x2a).",
+            vec![0x2a],
+            SEED,
+            SLUG,
+        ),
+        make_a(
+            "hello_world",
+            "Short ASCII plaintext \"hello world\".",
+            b"hello world".to_vec(),
+            SEED,
+            SLUG,
+        ),
+        make_a(
+            "all_zero_64",
+            "64 bytes, all 0x00.",
+            vec![0x00u8; 64],
+            SEED,
+            SLUG,
+        ),
+        make_a(
+            "all_ff_64",
+            "64 bytes, all 0xFF.",
+            vec![0xffu8; 64],
+            SEED,
+            SLUG,
+        ),
+        make_a(
+            "typical_post_600",
+            "~600-byte typical post (UTF-8).",
+            typical_post_600(),
+            SEED,
+            SLUG,
+        ),
+        make_a(
+            "stress_64k",
+            "64 KiB stress plaintext: byte i = i mod 251.",
+            stress_64k(),
+            SEED,
+            SLUG,
+        ),
+        make_a(
+            "slug_inline",
+            "Plaintext embeds the 32-byte slug inline (must not be stripped/escaped).",
+            slug_inline_plaintext(),
+            SEED,
+            SLUG,
+        ),
+        make_a(
+            "hello_world_slug2",
+            "Same plaintext+seed as `hello_world` but a distinct slug; artifact MUST differ.",
+            b"hello world".to_vec(),
+            SEED,
+            SLUG2,
+        ),
+        make_a(
+            "hello_world_seed2",
+            "Same plaintext+slug as `hello_world` but a distinct seed; artifact MUST differ.",
+            b"hello world".to_vec(),
+            SEED2,
+            SLUG,
+        ),
     ];
 
     // Cross-vector property assertions (Schema A): distinctness.
     let by_name = |n: &str| schema_a.iter().find(|v| v.name == n).unwrap();
-    assert_ne!(by_name("hello_world").artifact, by_name("hello_world_slug2").artifact);
-    assert_ne!(by_name("hello_world").artifact, by_name("hello_world_seed2").artifact);
+    assert_ne!(
+        by_name("hello_world").artifact,
+        by_name("hello_world_slug2").artifact
+    );
+    assert_ne!(
+        by_name("hello_world").artifact,
+        by_name("hello_world_seed2").artifact
+    );
     // Distinct seed keeps the same tail slug; only the payload diverges.
     assert_eq!(
         &by_name("hello_world").artifact[by_name("hello_world").artifact.len() - 32..],
@@ -294,25 +366,107 @@ fn main() {
     };
 
     let schema_b = vec![
-        make_b("too_short_0", "Zero-length artifact.", Vec::new(), SEED, DecodeError::InputTooShort),
-        make_b("too_short_1", "1-byte artifact.", vec![0x02], SEED, DecodeError::InputTooShort),
-        make_b("too_short_16", "16-byte artifact.", vec![0u8; 16], SEED, DecodeError::InputTooShort),
-        make_b("too_short_32", "32-byte artifact (one below the floor).", vec![0u8; 32], SEED, DecodeError::InputTooShort),
-        make_b("bad_version_00", "33-byte artifact with version byte 0x00.", bad_version(0x00), SEED, DecodeError::InvalidVersion(0x00)),
-        make_b("bad_version_01", "33-byte artifact with version byte 0x01 (the prior format version).", bad_version(0x01), SEED, DecodeError::InvalidVersion(0x01)),
-        make_b("bad_version_03", "33-byte artifact with version byte 0x03.", bad_version(0x03), SEED, DecodeError::InvalidVersion(0x03)),
-        make_b("bad_version_ff", "33-byte artifact with version byte 0xFF.", bad_version(0xff), SEED, DecodeError::InvalidVersion(0xff)),
-        make_b("empty_seed", "Valid artifact decoded under an empty seed.", valid.clone(), b"", DecodeError::EmptySeed),
-        make_b("wrong_seed", "Valid artifact decoded under a deliberately mismatched seed.", valid.clone(), wrong_seed, DecodeError::DecompressionFailed),
-        make_b("corrupted_slug", "Valid artifact with the tail slug corrupted.", corrupted_slug, SEED, DecodeError::DecompressionFailed),
-        make_b("bitflip_payload", "Valid artifact with a single payload bit flipped.", bitflip, SEED, DecodeError::DecompressionFailed),
+        make_b(
+            "too_short_0",
+            "Zero-length artifact.",
+            Vec::new(),
+            SEED,
+            DecodeError::InputTooShort,
+        ),
+        make_b(
+            "too_short_1",
+            "1-byte artifact.",
+            vec![0x02],
+            SEED,
+            DecodeError::InputTooShort,
+        ),
+        make_b(
+            "too_short_16",
+            "16-byte artifact.",
+            vec![0u8; 16],
+            SEED,
+            DecodeError::InputTooShort,
+        ),
+        make_b(
+            "too_short_32",
+            "32-byte artifact (one below the floor).",
+            vec![0u8; 32],
+            SEED,
+            DecodeError::InputTooShort,
+        ),
+        make_b(
+            "bad_version_00",
+            "33-byte artifact with version byte 0x00.",
+            bad_version(0x00),
+            SEED,
+            DecodeError::InvalidVersion(0x00),
+        ),
+        make_b(
+            "bad_version_01",
+            "33-byte artifact with version byte 0x01 (the prior format version).",
+            bad_version(0x01),
+            SEED,
+            DecodeError::InvalidVersion(0x01),
+        ),
+        make_b(
+            "bad_version_03",
+            "33-byte artifact with version byte 0x03.",
+            bad_version(0x03),
+            SEED,
+            DecodeError::InvalidVersion(0x03),
+        ),
+        make_b(
+            "bad_version_ff",
+            "33-byte artifact with version byte 0xFF.",
+            bad_version(0xff),
+            SEED,
+            DecodeError::InvalidVersion(0xff),
+        ),
+        make_b(
+            "empty_seed",
+            "Valid artifact decoded under an empty seed.",
+            valid.clone(),
+            b"",
+            DecodeError::EmptySeed,
+        ),
+        make_b(
+            "wrong_seed",
+            "Valid artifact decoded under a deliberately mismatched seed.",
+            valid.clone(),
+            wrong_seed,
+            DecodeError::DecompressionFailed,
+        ),
+        make_b(
+            "corrupted_slug",
+            "Valid artifact with the tail slug corrupted.",
+            corrupted_slug,
+            SEED,
+            DecodeError::DecompressionFailed,
+        ),
+        make_b(
+            "bitflip_payload",
+            "Valid artifact with a single payload bit flipped.",
+            bitflip,
+            SEED,
+            DecodeError::DecompressionFailed,
+        ),
     ];
 
     // ---- Schema C: component / round-by-round vectors (debugging aids) ----
     // Two pairs chosen so the diffuse offsets differ, which catches a hardcoded offset.
     let schema_c = vec![
-        make_c("pair1", "First (seed, slug) pair; diffuse offset 59.", SEED, SLUG),
-        make_c("pair2", "Second (seed, slug) pair; distinct diffuse offset 55.", SEED, SLUG2),
+        make_c(
+            "pair1",
+            "First (seed, slug) pair; diffuse offset 59.",
+            SEED,
+            SLUG,
+        ),
+        make_c(
+            "pair2",
+            "Second (seed, slug) pair; distinct diffuse offset 55.",
+            SEED,
+            SLUG2,
+        ),
     ];
     assert_ne!(
         schema_c[0].offset, schema_c[1].offset,
@@ -329,7 +483,8 @@ fn main() {
         "schema_c": Value::Array(schema_c.iter().map(SchemaC::to_json).collect()),
     });
     let serialized = serde_json::to_string_pretty(&root).expect("serialize vectors");
-    std::fs::write("tests/vectors.json", format!("{serialized}\n")).expect("write tests/vectors.json");
+    std::fs::write("tests/vectors.json", format!("{serialized}\n"))
+        .expect("write tests/vectors.json");
     eprintln!("wrote tests/vectors.json ({} bytes)", serialized.len() + 1);
 
     // ---- Emit the human-readable Markdown listing ----
@@ -407,7 +562,9 @@ fn print_markdown(
     println!("**Schema C — component / round-by-round vectors (implementer debugging aids):**");
     println!();
     println!("Not required for conformance. Two `(seed, slug)` pairs with deliberately distinct");
-    println!("diffuse offsets; an implementation that hardcoded one offset would match at most one.");
+    println!(
+        "diffuse offsets; an implementation that hardcoded one offset would match at most one."
+    );
     for v in schema_c {
         println!();
         println!("- **{}** — {}", v.name, v.description);
@@ -427,7 +584,10 @@ fn print_markdown(
         println!("  - W after 1 round: `{}`", hex::encode(v.state_after_1));
         println!("  - W after 2 rounds: `{}`", hex::encode(v.state_after_2));
         println!("  - W after 8 rounds: `{}`", hex::encode(v.state_after_8));
-        println!("  - combined mask (first 64): `{}`", hex::encode(&v.combined));
+        println!(
+            "  - combined mask (first 64): `{}`",
+            hex::encode(&v.combined)
+        );
     }
     println!();
     println!("<!-- END GENERATED VECTORS -->");

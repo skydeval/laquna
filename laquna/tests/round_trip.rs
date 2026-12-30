@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{stress_64k, typical_post, SEED, SLUG};
+use common::{SEED, SLUG, stress_64k, typical_post};
 use laquna::{decode, encode};
 
 /// Encode then decode `plaintext`, asserting recovery and the structural invariants
@@ -19,7 +19,10 @@ fn assert_round_trip(plaintext: &[u8]) {
     );
 
     let recovered = decode(&artifact, SEED).expect("valid artifact decodes under its seed");
-    assert_eq!(recovered, plaintext, "decode must recover the original plaintext");
+    assert_eq!(
+        recovered, plaintext,
+        "decode must recover the original plaintext"
+    );
 }
 
 #[test]

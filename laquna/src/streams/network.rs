@@ -208,8 +208,7 @@ mod tests {
     use super::*;
     use crate::materials::derive;
 
-    const SEED: &[u8] =
-        b"did:plc:7iza6de2dwap2sbkpav7c6c6||3laqlxv2k7s2y||laquna/v0.2";
+    const SEED: &[u8] = b"did:plc:7iza6de2dwap2sbkpav7c6c6||3laqlxv2k7s2y||laquna/v0.2";
     const SLUG: [u8; 32] = [
         0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e,
         0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d,
@@ -263,13 +262,28 @@ mod tests {
         let g = generator();
 
         let mut after_one = g.state;
-        apply_pass(&mut after_one, &g.substitutions[0], &g.permutations[0], g.offset);
+        apply_pass(
+            &mut after_one,
+            &g.substitutions[0],
+            &g.permutations[0],
+            g.offset,
+        );
 
         let mut real_two = after_one;
-        apply_pass(&mut real_two, &g.substitutions[1], &g.permutations[1], g.offset);
+        apply_pass(
+            &mut real_two,
+            &g.substitutions[1],
+            &g.permutations[1],
+            g.offset,
+        );
 
         let mut collapsed_two = after_one;
-        apply_pass(&mut collapsed_two, &g.substitutions[0], &g.permutations[0], g.offset);
+        apply_pass(
+            &mut collapsed_two,
+            &g.substitutions[0],
+            &g.permutations[0],
+            g.offset,
+        );
 
         assert_ne!(real_two, collapsed_two);
     }
@@ -278,7 +292,11 @@ mod tests {
     fn offset_is_odd_in_range() {
         let g = generator();
         assert_eq!(g.offset, EXPECT_OFFSET);
-        assert_eq!(g.offset % 2, 1, "offset must be odd (so it is coprime with 64)");
+        assert_eq!(
+            g.offset % 2,
+            1,
+            "offset must be odd (so it is coprime with 64)"
+        );
         assert!((3..=63).contains(&g.offset), "offset must lie in [3, 63]");
     }
 
@@ -294,7 +312,10 @@ mod tests {
 
         let g = NetworkGenerator::new(&derive(SEED, &SLUG2));
         assert_eq!(g.offset, EXPECT_OFFSET2);
-        assert_ne!(g.offset, EXPECT_OFFSET, "the two materials must derive distinct offsets");
+        assert_ne!(
+            g.offset, EXPECT_OFFSET,
+            "the two materials must derive distinct offsets"
+        );
 
         let first = NetworkGenerator::new(&derive(SEED, &SLUG2)).produce(64);
         assert_eq!(first, expect(EXPECT_FIRST_64_2));
@@ -307,7 +328,10 @@ mod tests {
             let mut sorted = *table;
             sorted.sort_unstable();
             for (i, &v) in sorted.iter().enumerate() {
-                assert_eq!(v as usize, i, "substitution table is not a permutation of 0..=255");
+                assert_eq!(
+                    v as usize, i,
+                    "substitution table is not a permutation of 0..=255"
+                );
             }
         }
     }
@@ -319,7 +343,10 @@ mod tests {
             let mut sorted = *table;
             sorted.sort_unstable();
             for (i, &v) in sorted.iter().enumerate() {
-                assert_eq!(v as usize, i, "position permutation is not a permutation of 0..=63");
+                assert_eq!(
+                    v as usize, i,
+                    "position permutation is not a permutation of 0..=63"
+                );
             }
         }
     }
@@ -329,8 +356,14 @@ mod tests {
         let g = generator();
         for a in 0..PASSES {
             for b in (a + 1)..PASSES {
-                assert_ne!(g.substitutions[a], g.substitutions[b], "substitutions {a},{b} equal");
-                assert_ne!(g.permutations[a], g.permutations[b], "permutations {a},{b} equal");
+                assert_ne!(
+                    g.substitutions[a], g.substitutions[b],
+                    "substitutions {a},{b} equal"
+                );
+                assert_ne!(
+                    g.permutations[a], g.permutations[b],
+                    "permutations {a},{b} equal"
+                );
             }
         }
     }
